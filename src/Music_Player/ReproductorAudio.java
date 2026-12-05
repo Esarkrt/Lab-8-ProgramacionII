@@ -11,16 +11,16 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.FloatControl;
+import javax.sound.sampled.LineEvent;
 import javax.sound.sampled.UnsupportedAudioFileException;
+import javax.swing.SwingUtilities;
 
-/**
- *
- * @author Garrett-PC
- */
 public class ReproductorAudio {
 
-    private Clip clip;
+    private volatile Clip clip;
     private int volumen = 100;
+    private volatile boolean reproduciendo = false;
+    private Runnable alTerminar;
 
     public static int obtenerDuracion(File file) throws UnsupportedAudioFileException, IOException {
         try (AudioInputStream ais = AudioSystem.getAudioInputStream(file)) {
@@ -35,6 +35,21 @@ public class ReproductorAudio {
             clip = AudioSystem.getClip();
             clip.open(ais);
         }
+        aplicarVolumen();
+
+        final Clip actual = clip;
+        actual.addLineListener(evento -> {
+            if (evento.getType() == LineEvent.Type.STOP && reproduciendo && actual == clip) {
+                reproduciendo = false;
+                if (alTerminar != null) {
+                    SwingUtilities.invokeLater(alTerminar);
+                }
+            }
+        });
+    }
+
+    public void setAlTerminar(Runnable accion) {
+        this.alTerminar = accion;
     }
 
     public void setVolumen(int porcentaje) {
@@ -60,11 +75,13 @@ public class ReproductorAudio {
         if (clip.getFramePosition() >= clip.getFrameLength()) {
             clip.setFramePosition(0);
         }
+        reproduciendo = true;
         clip.start();
     }
 
     public void pause() {
         if (clip != null && clip.isRunning()) {
+            reproduciendo = false;
             clip.stop();
         }
     }
@@ -73,12 +90,14 @@ public class ReproductorAudio {
         if (clip == null) {
             return;
         }
+        reproduciendo = false;
         clip.stop();
         clip.setFramePosition(0);
     }
 
     public void liberar() {
         if (clip != null) {
+            reproduciendo = false;
             clip.stop();
             clip.close();
             clip = null;

@@ -1,4 +1,5 @@
 package Music_Player;
+
 import Music_Player.Playlist;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.swing.*;
@@ -6,7 +7,6 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
-
 
 public class VentanaPrincipal extends JFrame {
 
@@ -29,8 +29,8 @@ public class VentanaPrincipal extends JFrame {
         super("Reproductor de Música");
         construirInterfaz();
         cargarDatos();
+        reproductor.setAlTerminar(this::reproducirSiguiente);
 
-        
         new Timer(300, e -> actualizarProgreso()).start();
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -38,19 +38,16 @@ public class VentanaPrincipal extends JFrame {
         setLocationRelativeTo(null);
     }
 
-   
     private void construirInterfaz() {
         setLayout(new BorderLayout(10, 10));
         ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        
         listaVisual.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JScrollPane scroll = new JScrollPane(listaVisual);
         scroll.setBorder(BorderFactory.createTitledBorder("Lista de reproducción"));
         scroll.setPreferredSize(new Dimension(400, 0));
         add(scroll, BorderLayout.WEST);
 
-        
         JPanel centro = new JPanel(new BorderLayout(5, 5));
         lblImagen.setPreferredSize(new Dimension(TAM_IMAGEN, TAM_IMAGEN));
         lblImagen.setBorder(BorderFactory.createLineBorder(Color.GRAY));
@@ -63,7 +60,6 @@ public class VentanaPrincipal extends JFrame {
         info.add(barra);
         info.add(lblTiempo);
 
-        
         JSlider sliderVolumen = new JSlider(0, 100, 100);
         sliderVolumen.addChangeListener(e -> reproductor.setVolumen(sliderVolumen.getValue()));
         JPanel filaVolumen = new JPanel(new BorderLayout(8, 0));
@@ -73,7 +69,6 @@ public class VentanaPrincipal extends JFrame {
         centro.add(info, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
 
-        
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
         botones.add(crearBoton("▶ Play", e -> reproducir()));
         botones.add(crearBoton("⏸ Pause", e -> pausar()));
@@ -83,7 +78,6 @@ public class VentanaPrincipal extends JFrame {
         botones.add(crearBoton("Remove", e -> eliminarCancion()));
         add(botones, BorderLayout.SOUTH);
 
-       
         listaVisual.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
@@ -100,7 +94,6 @@ public class VentanaPrincipal extends JFrame {
         return b;
     }
 
-   
     private void reproducir() {
         if (!reproductor.haySeleccion()) {
             if (listaVisual.getSelectedValue() != null) {
@@ -123,7 +116,16 @@ public class VentanaPrincipal extends JFrame {
         actualizarTiempo(0);
     }
 
-    
+    private void reproducirSiguiente() {
+        int actual = modelo.indexOf(cancionActual);
+        if (actual >= 0 && actual + 1 < modelo.size()) {
+            listaVisual.setSelectedIndex(actual + 1);
+            seleccionarCancion();
+        } else {
+            detener();
+        }
+    }
+
     private void seleccionarCancion() {
         Cancion c = listaVisual.getSelectedValue();
         if (c == null) {
@@ -157,7 +159,6 @@ public class VentanaPrincipal extends JFrame {
             return;
         }
 
-        
         String nombreBase = audio.getName().replaceFirst("\\.[^.]+$", "");
         JTextField txtNombre = new JTextField(nombreBase, 20);
         JTextField txtArtista = new JTextField(20);
@@ -224,7 +225,6 @@ public class VentanaPrincipal extends JFrame {
         }
         modelo.remove(indice);
 
-       
         if (c == cancionActual) {
             reproductor.liberar();
             cancionActual = null;
@@ -232,7 +232,6 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    
     private void cargarDatos() {
         try {
             lista = new Playlist();
@@ -246,7 +245,6 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
-    
     private void mostrarInformacion(Cancion c) {
         lblNombre.setText(c.getNombre());
         lblDetalle.setText(c.getArtista() + " • " + c.getGenero());
