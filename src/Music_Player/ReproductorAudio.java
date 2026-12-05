@@ -10,6 +10,7 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
+import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.UnsupportedAudioFileException;
 
 /**
@@ -19,6 +20,7 @@ import javax.sound.sampled.UnsupportedAudioFileException;
 public class ReproductorAudio {
 
     private Clip clip;
+    private int volumen = 100;
 
     public static int obtenerDuracion(File file) throws UnsupportedAudioFileException, IOException {
         try (AudioInputStream ais = AudioSystem.getAudioInputStream(file)) {
@@ -33,6 +35,22 @@ public class ReproductorAudio {
             clip = AudioSystem.getClip();
             clip.open(ais);
         }
+    }
+
+    public void setVolumen(int porcentaje) {
+        volumen = Math.max(0, Math.min(100, porcentaje));
+        aplicarVolumen();
+    }
+
+    private void aplicarVolumen() {
+        if (clip == null || !clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            return;
+        }
+        FloatControl control = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+        float db = (volumen == 0)
+                ? control.getMinimum()
+                : (float) (20.0 * Math.log10(volumen / 100.0));
+        control.setValue(Math.max(control.getMinimum(), Math.min(control.getMaximum(), db)));
     }
 
     public void play() {
